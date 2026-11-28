@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createFoundItem, createLostItem, fetchFoundItems, fetchLostItems, uploadItemImage } from "@/services/itemsService";
+import { createFoundItem, createLostItem, fetchFoundItems, fetchLostItems, updateTelegramAlert, uploadItemImage } from "@/services/itemsService";
 import { getPossibleFoundMatches } from "@/utils/matching";
 
 const admin = createClient(
@@ -102,6 +102,53 @@ describe("Supabase integration", () => {
 
         const fetched = (await fetchLostItems()).find((item) => item.id === id);
         expect(fetched?.dateLost).toBe("20/07/2026");
+    });
+
+    test("updates and removes Telegram alert preferences for both item types", async () => {
+        const foundId = await createFoundItem({
+            itemName: "Alert Test Found Item",
+            category: "electronics",
+            description: "Black wireless headphones",
+            locationFound: "COM3",
+            dateFound: "20/07/2026",
+            contactEmail: "integration@u.nus.edu",
+            contactPhoneNumber: "00000000",
+            expireAt: new Date("2026-08-20T00:00:00Z"),
+            telegramAlerts: { "123456789": 5, "987654321": 7 },
+        });
+        createdReports.push({ table: "found_items", id: foundId });
+
+        const lostId = await createLostItem({
+            itemName: "Alert Test Lost Item",
+            category: "electronics",
+            description: "Black wireless headphones",
+            locationLost: "COM3",
+            dateLost: "20/07/2026",
+            contactEmail: "integration@u.nus.edu",
+            contactPhoneNumber: "00000000",
+            expireAt: new Date("2026-08-20T00:00:00Z"),
+            telegramAlerts: { "123456789": 5, "987654321": 7 },
+        });
+        createdReports.push({ table: "lost_items", id: lostId });
+
+        const alerts = [
+            { type: "found" as const, table: "found_items" as const, id: foundId },
+            { type: "lost" as const, table: "lost_items" as const, id: lostId },
+        ];
+
+        for (const alert of alerts) {
+            await updateTelegramAlert(alert.type, alert.id, "123456789", 8);
+            const { data: updated, error: updateError } = await admin.from(alert.table)
+                .select("telegram_alerts").eq("id", alert.id).single();
+            if (updateError) throw updateError;
+            expect(updated.telegram_alerts).toEqual({ "123456789": 8, "987654321": 7 });
+
+            await updateTelegramAlert(alert.type, alert.id, "123456789");
+            const { data: removed, error: removeError } = await admin.from(alert.table)
+                .select("telegram_alerts").eq("id", alert.id).single();
+            if (removeError) throw removeError;
+            expect(removed.telegram_alerts).toEqual({ "987654321": 7 });
+        }
     });
 
     test("matches reports retrieved from Supabase", async () => {
