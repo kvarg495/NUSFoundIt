@@ -67,7 +67,7 @@ function toLostItem(row: ItemRow): LostItem {
 function toDateLabel(isoDate: string): string {
     if (!isoDate) return "";
     const [year, month, day] = isoDate.split("-");
-    return `${Number(day)}/${Number(month)}/${year}`;
+    return `${day}/${month}/${year}`;
 }
 
 function toIsoDate(label: string): string {
