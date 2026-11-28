@@ -49,11 +49,6 @@ jobs:
       - name: Run unit tests
         run: npm run test:ci
       
-      - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: v2.stable
-
       - name: Run automated integration tests
         run: npm run test:integration
       

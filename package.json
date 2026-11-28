@@ -43,6 +43,7 @@
     "firebase-tools": "^15.24.0",
     "jest": "~29.7.0",
     "jest-expo": "~55.0.20",
+    "supabase": "^2.122.1",
     "typescript": "~5.9.2"
   },
   "scripts": {

@@ -45,6 +45,7 @@ example
 /ios
 /android
 .vercel
+supabase/.temp/
 
 #Firebase Emulator logs
 firebase-debug.log*
