@@ -31,6 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
 
 # typescript
@@ -42,6 +45,7 @@ example
 /ios
 /android
 .vercel
+supabase/.temp/
 
 #Firebase Emulator logs
 firebase-debug.log*

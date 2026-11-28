@@ -1,8 +1,7 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { collection, deleteField, doc, getDoc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { db } from "../firebase/firebaseConfig";
+import { fetchFoundItems, fetchItem, fetchLostItems, updateTelegramAlert } from "@/services/itemsService";
 import { colors, globalStyles, spacing } from "../styles/globalStyles";
 import { FoundItem, LostItem, MatchedFoundItem, MatchedLostItem } from "../types/items";
 import { getPossibleFoundMatches, getPossibleLostMatches } from "../utils/matching";
@@ -55,90 +54,19 @@ export default function ItemDetails() {
                     return;
                 }
 
-                const collectionName = type === "lost" ? "lostItems" : "foundItems";
-                const itemRef = doc(db, collectionName, id);
-                const itemSnapshot = await getDoc(itemRef);
-
-                if (!itemSnapshot.exists()) {
+                const itemType = type === "lost" ? "lost" : "found";
+                const loadedItem = await fetchItem(itemType, id);
+                if (!loadedItem) {
                     setErrorMessage("Item not found.");
                     return;
                 }
-
-                const data = itemSnapshot.data();
-
-                if (type === "lost") {
-                    const lostItem: LostItem = {
-                        id: itemSnapshot.id,
-                        itemName: data.itemName ?? "",
-                        category: data.category ?? "",
-                        description: data.description ?? "",
-                        locationLost: data.locationLost ?? "",
-                        dateLost: data.dateLost ?? "",
-                        contactEmail: data.contactEmail ?? "",
-                        contactPhoneNumber: data.contactPhoneNumber ?? "",
-                        imageUrl: data.imageUrl || undefined,
-                        status: data.status ?? "active",
-                        createdAt: data.createdAt,
-                    };
-
-                    setItem(lostItem);
-
-                    const foundItemsQuery = query(collection(db, "foundItems"), orderBy("createdAt", "desc"));
-                    const foundSnapshot = await getDocs(foundItemsQuery);
-
-                    const foundItems: FoundItem[] = foundSnapshot.docs.map((doc) => {
-                        const foundData = doc.data();
-                        return {
-                            id: doc.id,
-                            itemName: foundData.itemName ?? "",
-                            category: foundData.category ?? "",
-                            description: foundData.description ?? "",
-                            locationFound: foundData.locationFound ?? "",
-                            dateFound: foundData.dateFound ?? "",
-                            contactEmail: foundData.contactEmail ?? "",
-                            contactPhoneNumber: foundData.contactPhoneNumber ?? "",
-                            imageUrl: foundData.imageUrl || undefined,
-                            status: foundData.status ?? "active",
-                            createdAt: foundData.createdAt,
-                        };
-                    });
-
-                    setMatches(getPossibleFoundMatches(lostItem, foundItems));
+                setItem(loadedItem);
+                if (itemType === "lost") {
+                    const foundItems = await fetchFoundItems();
+                    setMatches(getPossibleFoundMatches(loadedItem as LostItem, foundItems));
                 } else {
-                    const foundItem: FoundItem = {
-                        id: itemSnapshot.id,
-                        itemName: data.itemName ?? "",
-                        category: data.category ?? "",
-                        description: data.description ?? "",
-                        locationFound: data.locationFound ?? "",
-                        dateFound: data.dateFound ?? "",
-                        contactEmail: data.contactEmail ?? "",
-                        contactPhoneNumber: data.contactPhoneNumber ?? "",
-                        imageUrl: data.imageUrl || undefined,
-                        status: data.status ?? "active",
-                        createdAt: data.createdAt,
-                    };
-                    setItem(foundItem);
-                    const lostItemsQuery = query(collection(db, "lostItems"), orderBy("createdAt", "desc"));
-                    const lostSnapshot = await getDocs(lostItemsQuery);
-
-                    const lostItems: LostItem[] = lostSnapshot.docs.map((doc) => {
-                        const lostData = doc.data();
-                        return {
-                            id: doc.id,
-                            itemName: lostData.itemName ?? "",
-                            category: lostData.category ?? "",
-                            description: lostData.description ?? "",
-                            locationLost: lostData.locationLost ?? "",
-                            dateLost: lostData.dateLost ?? "",
-                            contactEmail: lostData.contactEmail ?? "",
-                            contactPhoneNumber: lostData.contactPhoneNumber ?? "",
-                            imageUrl: lostData.imageUrl || undefined,
-                            status: lostData.status ?? "active",
-                            createdAt: lostData.createdAt,
-                        };
-                    });
-                    setMatches(getPossibleLostMatches(foundItem, lostItems));
+                    const lostItems = await fetchLostItems();
+                    setMatches(getPossibleLostMatches(loadedItem as FoundItem, lostItems));
                 }
             } catch (error) {
                 console.error("Error fetching item details:", error);
@@ -182,8 +110,7 @@ export default function ItemDetails() {
 
         setIsSavingAlert(true);
         try {
-            const collectionName = type === "lost" ? "lostItems" : "foundItems";
-            await updateDoc(doc(db, collectionName, id), {[`telegramAlerts.${telegramId}`]: parseInt(threshold)});
+            await updateTelegramAlert(type === "lost" ? "lost" : "found", id, telegramId, parseInt(threshold, 10));
             if (Platform.OS === "web") {
                 alert("Success\nTelegram alerts enabled!");
             } else {
@@ -213,8 +140,7 @@ export default function ItemDetails() {
 
         setIsSavingAlert(true);
         try {
-            const collectionName = type === "lost" ? "lostItems" : "foundItems";
-            await updateDoc(doc(db, collectionName, id), {[`telegramAlerts.${telegramId}`]: deleteField()});
+            await updateTelegramAlert(type === "lost" ? "lost" : "found", id, telegramId);
             setTelegramId("");
             setThreshold("");
             if (Platform.OS === "web") {
