@@ -1,8 +1,7 @@
-import { fetchFoundItems as fetchFoundItemsFromFirestore } from "@/services/itemsService";
+import { fetchFoundItems as fetchFoundItemsFromSupabase } from "@/services/itemsService";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { db } from "../firebase/firebaseConfig";
 import { colors, globalStyles } from "../styles/globalStyles";
 //taken directly from NUSMods public Github Repository (see README)
 import venuesData from "../constants/venues.json";
@@ -51,7 +50,7 @@ export default function FoundItemsList({
     async function fetchFoundItems() {
         try {
             setErrorMessage("");
-            const fetchedItems = await fetchFoundItemsFromFirestore(db);
+            const fetchedItems = await fetchFoundItemsFromSupabase();
             setItems(fetchedItems);
         } catch (error) {
             console.error("Error fetching found items: ", error);

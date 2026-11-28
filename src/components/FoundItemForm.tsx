@@ -5,9 +5,7 @@ import { Alert, Button, Image, Keyboard, Linking, Platform, Pressable, StyleShee
 import { Dropdown } from "react-native-element-dropdown";
 import { colors, DateStyles, globalStyles, ImageStyles, Suggestions } from "../styles/globalStyles";
 
-import { createFoundItem } from "@/services/itemsService";
-import { getDownloadURL, ref, uploadBytes, uploadString } from "firebase/storage";
-import { db, storage } from "../firebase/firebaseConfig";
+import { createFoundItem, uploadItemImage } from "@/services/itemsService";
 //taken directly from NUSMods public Github Repository (see README)
 import venuesData from "../constants/venues.json";
 
@@ -163,25 +161,9 @@ export default function FoundItemForm() {
 
             if (image) {
                 try {
-                    let extension = "jpg";
-                    if (Platform.OS !== "web" && image.includes(".")) {
-                        extension = image.split(".").pop() as string;
-                    }
-                    const imageName = "item_" + Date.now() + "." + extension;
-                    const imageRef = ref(storage, "images/" + imageName)
-                    imagePathString = imageRef.fullPath;
-
-                    if (Platform.OS === "web") {
-                        const metadata = { contentType: "image/jpeg" };
-                        await uploadString(imageRef, imageBase64 as string, "base64", metadata);
-                    } else {
-                        const transform = await fetch(image);
-                        const blob = await transform.blob();
-                        const metadata = {contentType: blob.type || 'image/jpeg'};
-                        await uploadBytes(imageRef, blob, metadata);
-                    }
-
-                    uploadLink = await getDownloadURL(imageRef);
+                    const uploadedImage = await uploadItemImage(image, imageBase64, Platform.OS === "web");
+                    uploadLink = uploadedImage.url;
+                    imagePathString = uploadedImage.path;
                 } catch (error) {
                     console.error("Error uploading image: ", error);
                     const debugError = JSON.stringify(error) || "Unknown error";
@@ -200,7 +182,7 @@ export default function FoundItemForm() {
             const expirationDate = new Date();
             expirationDate.setDate(expirationDate.getDate() + 30);
 
-            await createFoundItem(db, {
+            await createFoundItem({
                 itemName,
                 category,
                 description,

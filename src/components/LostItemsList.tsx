@@ -1,8 +1,7 @@
-import { fetchLostItems as fetchLostItemsFromFirestore } from "@/services/itemsService";
+import { fetchLostItems as fetchLostItemsFromSupabase } from "@/services/itemsService";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { db } from "../firebase/firebaseConfig";
 import { colors, globalStyles } from "../styles/globalStyles";
 //taken directly from NUSMods public Github Repository (see README)
 import venuesData from "../constants/venues.json";
@@ -51,7 +50,7 @@ export default function LostItemsList({
     async function fetchLostItems() {
         try {
             setErrorMessage("");
-            const fetchedItems = await fetchLostItemsFromFirestore(db);
+            const fetchedItems = await fetchLostItemsFromSupabase();
             setItems(fetchedItems);
         } catch (error) {
             console.error("Error fetching lost items: ", error);

@@ -6,6 +6,7 @@
     "@expo/ui": "~55.0.17",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/datetimepicker": "8.6.0",
+    "@supabase/supabase-js": "^2.119.2",
     "expo": "~55.0.26",
     "expo-constants": "~55.0.16",
     "expo-device": "~55.0.17",
