@@ -88,14 +88,12 @@ export default function FoundItemForm() {
             mediaTypes: ["images"],
             // saving bandwidth and avoiding costs and web compatibility
             quality: 0.3,
-            base64: Platform.OS === "web",
+            base64: true,
         });
 
         if (!result.canceled) {
             setImage(result.assets[0].uri);
-            if (Platform.OS === "web") {
             setImageBase64(result.assets[0].base64 || null);
-            }
         }
     };
 
@@ -161,7 +159,7 @@ export default function FoundItemForm() {
 
             if (image) {
                 try {
-                    const uploadedImage = await uploadItemImage(image, imageBase64, Platform.OS === "web");
+                    const uploadedImage = await uploadItemImage(imageBase64);
                     uploadLink = uploadedImage.url;
                     imagePathString = uploadedImage.path;
                 } catch (error) {

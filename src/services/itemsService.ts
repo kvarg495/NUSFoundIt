@@ -1,4 +1,5 @@
 import type { FoundItem, LostItem } from "@/types/items";
+import { decode } from "base64-arraybuffer";
 import { supabase } from "@/supabase/client";
 
 type TelegramAlerts = Record<string, number>;
@@ -142,17 +143,10 @@ export async function updateTelegramAlert(type: "lost" | "found", id: string, ch
     if (error) throw error;
 }
 
-export async function uploadItemImage(uri: string, base64: string | null, isWeb: boolean): Promise<{ url: string; path: string }> {
+export async function uploadItemImage(base64: string | null): Promise<{ url: string; path: string }> {
     const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
-    let body: Blob | Uint8Array;
-    if (isWeb) {
-        if (!base64) throw new Error("Image data is unavailable.");
-        const response = await fetch(`data:image/jpeg;base64,${base64}`);
-        body = await response.blob();
-    } else {
-        body = await (await fetch(uri)).blob();
-    }
-    const { error } = await supabase.storage.from("item-images").upload(path, body, { contentType: "image/jpeg", upsert: false });
+    if (!base64) throw new Error("Image data is unavailable.");
+    const { error } = await supabase.storage.from("item-images").upload(path, decode(base64), { contentType: "image/jpeg", upsert: false });
     if (error) throw error;
     const { data } = supabase.storage.from("item-images").getPublicUrl(path);
     return { url: data.publicUrl, path };

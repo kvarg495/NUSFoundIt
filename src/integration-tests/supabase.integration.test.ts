@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createFoundItem, createLostItem, fetchFoundItems, fetchLostItems } from "@/services/itemsService";
+import { createFoundItem, createLostItem, fetchFoundItems, fetchLostItems, uploadItemImage } from "@/services/itemsService";
 import { getPossibleFoundMatches } from "@/utils/matching";
 
 const admin = createClient(
@@ -8,8 +8,13 @@ const admin = createClient(
 );
 
 const createdReports: { table: "found_items" | "lost_items"; id: string }[] = [];
+const createdImagePaths: string[] = [];
 
 afterEach(async () => {
+    for (const path of createdImagePaths.splice(0)) {
+        const { error } = await admin.storage.from("item-images").remove([path]);
+        if (error) throw error;
+    }
     for (const report of createdReports.splice(0)) {
         const { error } = await admin.from(report.table).delete().eq("id", report.id);
         if (error) throw error;
@@ -17,6 +22,15 @@ afterEach(async () => {
 });
 
 describe("Supabase integration", () => {
+    test("uploads and retrieves an item image", async () => {
+        const image = await uploadItemImage("dGVzdCBpbWFnZSBieXRlcw==");
+        createdImagePaths.push(image.path);
+
+        const response = await fetch(image.url);
+        expect(response.ok).toBe(true);
+        expect(await response.text()).toBe("test image bytes");
+    });
+
     test("creates and retrieves a found-item report", async () => {
         const expireAt = new Date("2026-08-20T00:00:00Z");
         const id = await createFoundItem({
