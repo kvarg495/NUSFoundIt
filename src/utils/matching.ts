@@ -1,4 +1,4 @@
-import venuesData from "../constants/venues.json";
+import venuesData from "../../supabase/functions/_shared/venues.json";
 import { createMatchingEngine } from "../../supabase/functions/_shared/matching";
 import { FoundItem, LostItem, MatchedFoundItem, MatchedLostItem } from "../types/items";
 
