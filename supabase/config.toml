@@ -1,1 +1,4 @@
 project_id = "nusfoundit"
+
+[functions.notify-report-match]
+verify_jwt = false
