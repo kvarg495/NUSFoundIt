@@ -19,6 +19,7 @@
     "expo-env.d.ts"
   ],
   "exclude": [
-    "supabase/functions/notify-report-match/**"
+    "supabase/functions/notify-report-match/**",
+    "supabase/functions/cleanup-report-image/**"
   ]
 }

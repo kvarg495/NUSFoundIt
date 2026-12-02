@@ -16,7 +16,7 @@ function isRecord(value: unknown): value is ReportRow {
 }
 
 export default {
-    fetch: withSupabase({ auth: "secret:report_webhooks" }, async (request, { supabaseAdmin }) => {
+    fetch: withSupabase({ auth: "secret:report_webhooks_v2" }, async (request, { supabaseAdmin }) => {
         if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
 
         let payload: WebhookPayload;
