@@ -7,7 +7,7 @@ import { colors, DateStyles, globalStyles, ImageStyles, Suggestions } from "../s
 
 import { createFoundItem, uploadItemImage } from "@/services/itemsService";
 //taken directly from NUSMods public Github Repository (see README)
-import venuesData from "../constants/venues.json";
+import venuesData from "../../supabase/functions/_shared/venues.json";
 
 export default function FoundItemForm() {
     const [itemName, setItemName] = useState("");

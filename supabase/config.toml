@@ -1,1 +1,7 @@
 project_id = "nusfoundit"
+
+[functions.notify-report-match]
+verify_jwt = false
+
+[functions.cleanup-report-image]
+verify_jwt = false

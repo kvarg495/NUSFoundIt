@@ -17,5 +17,9 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
+  ],
+  "exclude": [
+    "supabase/functions/notify-report-match/**",
+    "supabase/functions/cleanup-report-image/**"
   ]
 }
