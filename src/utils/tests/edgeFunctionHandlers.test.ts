@@ -1,6 +1,7 @@
 import { handleCleanupReportImage } from "../../../supabase/functions/cleanup-report-image/handler";
 import { handleNotifyReportMatch } from "../../../supabase/functions/notify-report-match/handler";
 
+// keep fixtures in the same database webhook format used by the handlers.
 function webhookRequest(payload: unknown): Request {
     return new Request("http://localhost", {
         method: "POST",
@@ -17,6 +18,7 @@ const foundReport = {
     date_found: "2026-11-28",
 };
 
+// create similar test reports to easily activate matching threshold
 const lostReport = {
     item_name: "Laptop charger",
     category: "Electronics",
@@ -25,6 +27,7 @@ const lostReport = {
     date_lost: "2026-11-28",
 };
 
+// directly injecting services keeps test independent of supabase, storage and telegram. 
 describe("notify-report-match handler", () => {
     test("sends alerts for found reports when the score meets each subscriber threshold", async () => {
         const getCandidates = jest.fn().mockResolvedValue({
