@@ -25,6 +25,7 @@ begin
             'type', tg_op,
             'schema', tg_table_schema,
             'table', tg_table_name,
+            -- matching does not need contact, alert, image or expiry fields
             'record', to_jsonb(new) - array[
                 'contact_email', 'contact_phone_number', 'telegram_alerts',
                 'image_url', 'image_path', 'expire_at'
