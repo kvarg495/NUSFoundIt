@@ -27,6 +27,8 @@ export type MatchDetails = {
 };
 
 export function createMatchingEngine(venuesData: VenueData) {
+
+    // generic report words add no evidence that two items match
     const ignoredWords = new Set([
         "the", "and", "for", "with", "from", "that", "this", "these", "those", "a", "an", "of", "in", "on", "at",
         "item", "items", "lost", "found", "near", "around",
@@ -44,12 +46,14 @@ export function createMatchingEngine(venuesData: VenueData) {
             .filter((word) => word.length >= 3 && !ignoredWords.has(word));
     }
 
+    // count unique shared words to avoid repetition that inflates score
     function countSharedWords(textA: string, textB: string): number {
         const wordsA = new Set(getWords(textA));
         const wordsB = new Set(getWords(textB));
         return wordsA.size + wordsB.size - new Set([...wordsA, ...wordsB]).size;
     }
 
+    // compare calendar days in DD/MM/YYYY rather than timestamps
     function parseDate(dateString: string): Date | null {
         if (!dateString) return null;
         const parts = dateString.split("/");
@@ -91,15 +95,19 @@ export function createMatchingEngine(venuesData: VenueData) {
 
         const lostVenueCategory = getVenueCategory(lostLocation);
         const foundVenueCategory = getVenueCategory(foundLocation);
+        // shared venue group is a weaker location signal than matching exact place names
         if (lostVenueCategory && foundVenueCategory && lostVenueCategory === foundVenueCategory) {
             return { label: "Same general location group", points: 1 };
         }
         return null;
     }
 
+    // dynamic allocation according to length of date range
     function scoreDate(foundItem: FoundItemInput, lostItem: LostItemInput): MatchReason | null {
         const difference = getDateDifferenceInDays(lostItem.dateLost, foundItem.dateFound);
         if (difference === null) return null;
+
+        // item found date obviously cannot occur before being lost
         if (difference < 0) return { label: "Found date is before lost date", points: -2 };
         if (difference <= 1) return { label: "Found within 1 day of lost date", points: 3 };
         if (difference <= 3) return { label: "Found within 3 days of lost date", points: 2 };
@@ -118,6 +126,7 @@ export function createMatchingEngine(venuesData: VenueData) {
         return sharedWords > 0 ? { label: "Shared item description keywords", points: sharedWords } : null;
     }
 
+    // preserve reasons to show it on item pages when explaining total score
     function getMatchDetails(foundItem: FoundItemInput, lostItem: LostItemInput): MatchDetails {
         const reasons = [
             scoreCategory(foundItem, lostItem),
