@@ -27,6 +27,7 @@ function isRecord(value: unknown): value is ReportRow {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// Postgres dates need conversion to expected format of shared matcher
 function dateLabel(value: unknown): string | null {
     if (typeof value !== "string") return null;
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -67,6 +68,7 @@ function getAlerts(value: unknown): Record<string, unknown> {
     return isRecord(value) ? value : {};
 }
 
+// Telegram parses message as HTML, so report text must stay plain content
 function escapeHtml(value: string): string {
     const entities: Record<string, string> = {
         "&": "&amp;",
@@ -155,6 +157,7 @@ export async function handleNotifyReportMatch(
         }
     }
 
+    // attempt every eligible notification even if one Telegram request fails - CRUCIAL
     const results = await Promise.allSettled(sends);
     const failures = results.filter((result) => result.status === "rejected").length;
     if (failures) {
