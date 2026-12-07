@@ -6,6 +6,7 @@ import { handleNotifyReportMatch } from "./handler.ts";
 const matchingEngine = createMatchingEngine(venuesData as VenueData);
 
 export default {
+    // privileged database access and external calls using secret key at Edge Runtime boundary
     fetch: withSupabase({ auth: "secret:report_webhooks_v2" }, async (request, { supabaseAdmin }) =>
         handleNotifyReportMatch(request, {
             getCandidates: async (table, columns) => {
@@ -16,6 +17,7 @@ export default {
                 foundItem as unknown as Parameters<typeof matchingEngine.getMatchScore>[0],
                 lostItem as unknown as Parameters<typeof matchingEngine.getMatchScore>[1],
             ),
+            // bot token is separate from webhook authentication and stays server-side
             sendTelegramMessage,
         }),
     ),
