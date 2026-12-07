@@ -1,3 +1,4 @@
+-- install before trigger function uses its net request API
 create extension if not exists pg_net with schema extensions;
 
 create or replace function public.notify_report_match()
