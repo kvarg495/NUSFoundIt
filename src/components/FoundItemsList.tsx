@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { colors, globalStyles } from "../styles/globalStyles";
 //taken directly from NUSMods public Github Repository (see README)
-import venuesData from "../constants/venues.json";
+import venuesData from "../../supabase/functions/_shared/venues.json";
 
 import { FoundItem } from "../types/items";
 // when no images attached
