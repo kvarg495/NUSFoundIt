@@ -1,5 +1,6 @@
 project_id = "nusfoundit"
 
+# database webhooks don't send user JWTs, functions check report_webhooks_v2 instead
 [functions.notify-report-match]
 verify_jwt = false
 
