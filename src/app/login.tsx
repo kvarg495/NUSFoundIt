@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import {
@@ -46,6 +47,12 @@ export default function LoginScreen() {
             onPress={() => (step === "code" ? setStep("email") : router.back())}
             style={styles.backButton}
           >
+            <Image
+              source={require("../../assets/images/right-arrow.png")}
+              style={styles.backArrow}
+              tintColor={colors.logoMain}
+              accessibilityLabel="Back"
+            />
             <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
 
@@ -134,8 +141,16 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   backButton: {
+    alignItems: "center",
     alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: spacing.xs,
     paddingVertical: spacing.sm,
+  },
+  backArrow: {
+    height: 18,
+    transform: [{ rotate: "180deg" }],
+    width: 18,
   },
   backButtonText: {
     color: colors.logoMain,

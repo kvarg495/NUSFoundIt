@@ -8,6 +8,8 @@ import { colors, globalStyles, spacing } from "../../styles/globalStyles";
 type ProfileSection = "found" | "lost" | "alerts";
 
 const previewNusnetId = "E1234567";
+const previewPhoneNumber = "91234567";
+const previewTelegramUsername = "@nusfoundit_demo";
 
 export default function ProfileScreen() {
   const [selectedSection, setSelectedSection] = useState<ProfileSection>("found");
@@ -21,17 +23,7 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {isSignedIn ? (
-          <ProfileDetails />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/login")}
-            style={({ pressed }) => [styles.signInButton, pressed && styles.buttonPressed]}
-          >
-            <Text style={styles.signInButtonText}>Sign in</Text>
-          </Pressable>
-        )}
+        <ProfileDetails isSignedIn={isSignedIn} />
 
         <View style={styles.sectionTabs}>
           <ProfileTab
@@ -87,39 +79,70 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileDetails() {
+function ProfileDetails({ isSignedIn }: { isSignedIn: boolean }) {
   return (
     <View style={styles.profileDetails}>
       <View style={styles.identityRow}>
         <Image
           source={require("../../../assets/images/person.png")}
-          style={styles.profileIcon}
-          tintColor={colors.textPrimary}
+          style={[styles.profileIcon, !isSignedIn && styles.profileIconDisabled]}
+          tintColor={isSignedIn ? colors.textPrimary : colors.textMuted}
           accessibilityLabel="Account"
         />
-        <Text style={styles.nusnetId}>{previewNusnetId}</Text>
+        {isSignedIn ? (
+          <Text style={styles.nusnetId}>{previewNusnetId}</Text>
+        ) : (
+          <View style={styles.nusnetIdPlaceholder} />
+        )}
+        {isSignedIn ? (
+          <Image
+            source={require("../../../assets/images/create-outline.png")}
+            style={styles.editIcon}
+            tintColor={colors.logoAccent}
+            accessibilityLabel="Edit contact details"
+          />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/login")}
+            style={({ pressed }) => [styles.signInInline, pressed && styles.buttonPressed]}
+          >
+            <Text style={styles.signInInlineText}>Sign in</Text>
+            <Image
+              source={require("../../../assets/images/right-arrow.png")}
+              style={styles.signInArrow}
+              tintColor={colors.logoMain}
+              accessibilityLabel="Continue to sign in"
+            />
+          </Pressable>
+        )}
       </View>
 
-      <View style={styles.contactSection}>
-        <View style={styles.contactRows}>
-          <ContactRow icon={require("../../../assets/images/call.png")} label="Phone number" />
-          <ContactRow icon={require("../../../assets/images/telegram.png")} label="Telegram username" />
+      {isSignedIn ? (
+        <View style={styles.contactSection}>
+          <View style={styles.contactRows}>
+            <ContactRow
+              icon={require("../../../assets/images/call.png")}
+              label="Phone number"
+              value={previewPhoneNumber}
+            />
+            <ContactRow
+              icon={require("../../../assets/images/telegram.png")}
+              label="Telegram username"
+              value={previewTelegramUsername}
+            />
+          </View>
         </View>
-        <Image
-          source={require("../../../assets/images/create-outline.png")}
-          style={styles.editIcon}
-          tintColor={colors.logoAccent}
-          accessibilityLabel="Edit contact details"
-        />
-      </View>
+      ) : null}
     </View>
   );
 }
 
-function ContactRow({ icon, label }: { icon: number; label: string }) {
+function ContactRow({ icon, label, value }: { icon: number; label: string; value: string }) {
   return (
     <View style={styles.contactRow}>
       <Image source={icon} style={styles.contactIcon} tintColor={colors.textPrimary} accessibilityLabel={label} />
+      <Text numberOfLines={1} style={styles.contactText}>{value}</Text>
     </View>
   );
 }
@@ -177,21 +200,8 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     padding: spacing.xl,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.xxxl,
-  },
-  signInButton: {
-    alignSelf: "flex-start",
-    alignItems: "center",
-    backgroundColor: colors.logoMain,
-    borderRadius: 14,
-    marginBottom: spacing.xl,
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.md,
-  },
-  signInButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "800",
   },
   buttonPressed: {
     opacity: 0.85,
@@ -202,41 +212,77 @@ const styles = StyleSheet.create({
   identityRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: spacing.lg,
-    minHeight: 68,
+    gap: spacing.md,
+    minHeight: 52,
   },
   profileIcon: {
-    height: 58,
-    width: 58,
+    height: 48,
+    width: 48,
+  },
+  profileIconDisabled: {
+    opacity: 0.4,
+  },
+  nusnetIdPlaceholder: {
+    backgroundColor: "#d4d4d4",
+    borderRadius: 8,
+    height: 18,
+    width: 112,
   },
   nusnetId: {
     color: colors.logoMain,
-    fontSize: 24,
+    fontSize: 21,
     fontWeight: "800",
+  },
+  signInInline: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.xs,
+    marginLeft: "auto",
+    paddingVertical: spacing.sm,
+  },
+  signInInlineText: {
+    color: colors.logoMain,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  signInArrow: {
+    height: 18,
+    width: 18,
   },
   contactSection: {
     alignItems: "center",
     flexDirection: "row",
-    marginLeft: 76,
-    marginTop: spacing.md,
+    marginLeft: 60,
+    marginTop: spacing.xs,
   },
   contactRows: {
+    alignItems: "center",
+    flexDirection: "row",
     flex: 1,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   contactRow: {
     alignItems: "center",
     flexDirection: "row",
-    minHeight: 28,
+    flex: 1,
+    gap: spacing.xs,
+    minHeight: 26,
+    minWidth: 0,
   },
   contactIcon: {
-    height: 22,
-    width: 22,
+    height: 18,
+    width: 18,
+  },
+  contactText: {
+    color: colors.textPrimary,
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: "600",
   },
   editIcon: {
-    height: 26,
-    marginLeft: spacing.md,
-    width: 26,
+    height: 24,
+    marginLeft: "auto",
+    width: 24,
   },
   sectionTabs: {
     backgroundColor: colors.surface,
@@ -244,8 +290,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 4,
-    padding: 5,
+    gap: 2,
+    padding: 3,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
@@ -257,16 +303,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     flex: 1,
     justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: 2,
+    paddingVertical: spacing.xs,
   },
   tabPressed: {
     opacity: 0.85,
   },
   tabText: {
     color: colors.textPrimary,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "700",
     textAlign: "center",
   },
