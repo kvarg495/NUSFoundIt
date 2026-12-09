@@ -108,7 +108,7 @@ function ProfileDetails({ isSignedIn }: { isSignedIn: boolean }) {
               accessibilityLabel="Continue to sign in"
             />
           </Pressable>
-        )}
+        ) : null}
       </View>
 
       {isSignedIn ? (
