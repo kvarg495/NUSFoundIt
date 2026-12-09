@@ -26,24 +26,6 @@ export default function TabLayout() {
                 },
             }}>
             <Tabs.Screen 
-                name="report" 
-                options={{ 
-                    title: "Report",
-                    headerShown: false,
-                    tabBarLabel: () => (
-                        <Text style={{fontSize: 12, fontWeight: 600, color: colors.logoSecondary}}>Report</Text>
-                    ),
-                    tabBarIcon: ({ focused, size }) => (
-                        <Image
-                            //better visual effects
-                            source={ focused ? require("../../../assets/images/add-circle.png") : require("../../../assets/images/add-circle-outline.png")}
-                            // local png image assets because original Ionicons breaks on web
-                            style={{ width: size, height: size}}
-                            tintColor={colors.logoSecondary}/>
-                    ),
-                }} 
-            />
-            <Tabs.Screen 
                 name="index"
                 options={{ 
                     title: "Home",
@@ -56,6 +38,24 @@ export default function TabLayout() {
                             source={focused ? require("../../../assets/images/home.png") : require("../../../assets/images/home-outline.png")}
                             style={{ width: size, height: size}}
                             tintColor={colors.logoMain}/>
+                    ),
+                }} 
+            />
+            <Tabs.Screen 
+                name="report" 
+                options={{ 
+                    title: "Report",
+                    headerShown: false,
+                    tabBarLabel: () => (
+                        <Text style={{fontSize: 12, fontWeight: 600, color: colors.logoSecondary}}>Report</Text>
+                    ),
+                    tabBarIcon: ({ focused, size }) => (
+                        <Image
+                            //better visual effects
+                            source={ focused ? require("../../../assets/images/add-circle.png") : require("../../../assets/images/add-circle-outline.png")}
+                            // local png assets keep the icon consistent on web
+                            style={{ width: size, height: size}}
+                            tintColor={colors.logoSecondary}/>
                     ),
                 }} 
             />
@@ -74,6 +74,24 @@ export default function TabLayout() {
                             tintColor={colors.logoAccent}/>
                     ),
                 }} 
+            />
+            <Tabs.Screen
+                name="profile"
+                options={{
+                    title: "Profile",
+                    headerShown: false,
+                    tabBarLabel: () => (
+                        <Text style={{fontSize: 12, fontWeight: 600, color: colors.logoMain}}>Profile</Text>
+                    ),
+                    tabBarIcon: ({ focused, size }) => (
+                        <Image
+                            source={focused ? require("../../../assets/images/person.png") : require("../../../assets/images/person-outline.png")}
+                            style={{ width: size, height: size }}
+                            tintColor={colors.logoMain}
+                            accessibilityLabel="Profile"
+                        />
+                    ),
+                }}
             />
         </Tabs>
     )
