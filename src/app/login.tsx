@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, spacing } from "../styles/globalStyles";
+import { supabase } from "@/supabase/client";
+import { isNusStudentEmail, safeAuthReturnTo } from "@/utils/authNavigation";
 
 type LoginStep = "email" | "code";
 
@@ -21,17 +23,56 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
 
-  function showCodeEntry() {
+  async function showCodeEntry() {
+    if (isSubmitting) return;
     const normalizedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@u\.nus\.edu$/.test(normalizedEmail)) {
+    if (!isNusStudentEmail(normalizedEmail)) {
       setError("Enter a valid @u.nus.edu email address.");
       return;
     }
 
-    setEmail(normalizedEmail);
     setError("");
-    setStep("code");
+    setIsSubmitting(true);
+    try {
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: { shouldCreateUser: true },
+      });
+      if (authError) throw authError;
+      setEmail(normalizedEmail);
+      setStep("code");
+    } catch (authError) {
+      setError(authError instanceof Error ? authError.message : "Could not send your sign-in code.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function verifyCode() {
+    if (isSubmitting) return;
+    if (!/^\d{6}$/.test(code)) {
+      setError("Enter the six-digit code from your email.");
+      return;
+    }
+
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const { error: authError } = await supabase.auth.verifyOtp({
+        email,
+        token: code,
+        type: "email",
+      });
+      if (authError) throw authError;
+      router.replace(safeAuthReturnTo(returnTo) as Href);
+    } catch (authError) {
+      setError(authError instanceof Error ? authError.message : "That code could not be verified.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -85,36 +126,37 @@ export default function LoginScreen() {
                 {error ? <Text style={styles.errorText}>{error}</Text> : null}
                 <Pressable
                   accessibilityRole="button"
-                  onPress={showCodeEntry}
+                  disabled={isSubmitting}
+                  onPress={() => void showCodeEntry()}
                   style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
                 >
-                  <Text style={styles.primaryButtonText}>Continue</Text>
+                  <Text style={styles.primaryButtonText}>{isSubmitting ? "Sending..." : "Continue"}</Text>
                 </Pressable>
               </>
             ) : (
               <>
-                <View style={styles.previewNotice}>
-                  <Text style={styles.previewNoticeText}>
-                    UI preview only. Email delivery and code verification are not connected yet.
-                  </Text>
-                </View>
                 <Text style={styles.fieldLabel}>Six-digit code</Text>
                 <TextInput
                   autoComplete="one-time-code"
                   keyboardType="number-pad"
                   maxLength={6}
-                  onChangeText={setCode}
+                  onChangeText={(value) => {
+                    setCode(value.replace(/\D/g, ""));
+                    setError("");
+                  }}
                   placeholder="000000"
                   placeholderTextColor={colors.placeholder}
                   style={styles.codeInput}
                   value={code}
                 />
+                {error ? <Text style={styles.errorText}>{error}</Text> : null}
                 <Pressable
                   accessibilityRole="button"
-                  disabled
-                  style={[styles.primaryButton, styles.disabledButton]}
+                  disabled={isSubmitting}
+                  onPress={() => void verifyCode()}
+                  style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
                 >
-                  <Text style={styles.primaryButtonText}>Verify code</Text>
+                  <Text style={styles.primaryButtonText}>{isSubmitting ? "Verifying..." : "Verify code"}</Text>
                 </Pressable>
                 <Pressable onPress={() => setStep("email")} style={styles.secondaryButton}>
                   <Text style={styles.secondaryButtonText}>Use a different email</Text>
