@@ -94,14 +94,7 @@ function ProfileDetails({ isSignedIn }: { isSignedIn: boolean }) {
         ) : (
           <View style={styles.nusnetIdPlaceholder} />
         )}
-        {isSignedIn ? (
-          <Image
-            source={require("../../../assets/images/create-outline.png")}
-            style={styles.editIcon}
-            tintColor={colors.logoAccent}
-            accessibilityLabel="Edit contact details"
-          />
-        ) : (
+        {!isSignedIn ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/login")}
@@ -132,6 +125,12 @@ function ProfileDetails({ isSignedIn }: { isSignedIn: boolean }) {
               value={previewTelegramUsername}
             />
           </View>
+          <Image
+            source={require("../../../assets/images/create-outline.png")}
+            style={styles.editIcon}
+            tintColor={colors.logoAccent}
+            accessibilityLabel="Edit contact details"
+          />
         </View>
       ) : null}
     </View>
@@ -207,7 +206,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   profileDetails: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
   },
   identityRow: {
     alignItems: "center",
@@ -252,19 +251,16 @@ const styles = StyleSheet.create({
   contactSection: {
     alignItems: "center",
     flexDirection: "row",
-    marginLeft: 60,
-    marginTop: spacing.xs,
+    marginTop: 2,
   },
   contactRows: {
     alignItems: "center",
     flexDirection: "row",
-    flex: 1,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   contactRow: {
     alignItems: "center",
     flexDirection: "row",
-    flex: 1,
     gap: spacing.xs,
     minHeight: 26,
     minWidth: 0,
@@ -281,7 +277,7 @@ const styles = StyleSheet.create({
   },
   editIcon: {
     height: 24,
-    marginLeft: "auto",
+    marginLeft: spacing.sm,
     width: 24,
   },
   sectionTabs: {
