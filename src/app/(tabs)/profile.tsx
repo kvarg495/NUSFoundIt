@@ -7,10 +7,10 @@ import { colors, globalStyles, spacing } from "../../styles/globalStyles";
 export default function ProfileScreen() {
   return (
     <SafeAreaView edges={["top"]} style={globalStyles.safeArea}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Profile</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={globalStyles.pageTitle}>Profile</Text>
-        <Text style={globalStyles.pageSubtitle}>Your NUSFoundIt account</Text>
-
         <View style={styles.accountCard}>
           <View style={styles.avatarCircle}>
             <Image
@@ -68,6 +68,16 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     paddingBottom: spacing.xxxl,
   },
+  header: {
+    alignItems: "center",
+    height: 50,
+    justifyContent: "center",
+  },
+  headerTitle: {
+    color: colors.textPrimary,
+    fontSize: 22,
+    fontWeight: "800",
+  },
   accountCard: {
     alignItems: "center",
     backgroundColor: colors.surface,
@@ -110,12 +120,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   signInButton: {
+    alignSelf: "center",
     alignItems: "center",
     backgroundColor: colors.logoMain,
     borderRadius: 16,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.md,
-    width: "100%",
   },
   buttonPressed: {
     opacity: 0.85,

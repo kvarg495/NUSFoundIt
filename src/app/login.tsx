@@ -46,7 +46,7 @@ export default function LoginScreen() {
             onPress={() => (step === "code" ? setStep("email") : router.back())}
             style={styles.backButton}
           >
-            <Text style={styles.backButtonText}>‹  Back</Text>
+            <Text style={styles.backButtonText}>Back</Text>
           </Pressable>
 
           <View style={styles.content}>
@@ -59,7 +59,7 @@ export default function LoginScreen() {
 
             {step === "email" ? (
               <>
-                <Text style={styles.fieldLabel}>NUS email address</Text>
+                <Text style={styles.emailNote}>Use your @u.nus.edu email address.</Text>
                 <TextInput
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -170,6 +170,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: spacing.sm,
   },
+  emailNote: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    marginBottom: spacing.sm,
+  },
   input: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -196,11 +201,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   primaryButton: {
+    alignSelf: "center",
     alignItems: "center",
     backgroundColor: colors.logoMain,
     borderRadius: 16,
     marginTop: spacing.sm,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.md,
   },
   primaryButtonText: {
