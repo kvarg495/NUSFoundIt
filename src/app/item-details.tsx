@@ -1,10 +1,12 @@
-import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { fetchFoundItems, fetchItem, fetchLostItems, updateTelegramAlert } from "@/services/itemsService";
 import { colors, globalStyles, spacing } from "../styles/globalStyles";
 import { FoundItem, LostItem, MatchedFoundItem, MatchedLostItem } from "../types/items";
 import { getPossibleFoundMatches, getPossibleLostMatches } from "../utils/matching";
+import { useAuth } from "../contexts/AuthContext";
+import { itemDetailsReturnTo } from "../utils/authNavigation";
 
 const getPlaceholderImage = (category: string) => {
     // if no atached image
@@ -31,7 +33,8 @@ const getPlaceholderImage = (category: string) => {
 };
 
 export default function ItemDetails() {
-    const { type, id } = useLocalSearchParams<{ type: string; id: string }>();
+    const { type, id, action } = useLocalSearchParams<{ type: string; id: string; action?: string }>();
+    const { user, loading: authLoading } = useAuth();
 
     const [item, setItem] = useState<FoundItem | LostItem | null>(null);
     const [matches, setMatches] = useState<(MatchedFoundItem | MatchedLostItem)[]>([]);
@@ -55,7 +58,7 @@ export default function ItemDetails() {
                 }
 
                 const itemType = type === "lost" ? "lost" : "found";
-                const loadedItem = await fetchItem(itemType, id);
+                const loadedItem = await fetchItem(itemType, id, { includeContactDetails: Boolean(user) });
                 if (!loadedItem) {
                     setErrorMessage("Item not found.");
                     return;
@@ -76,7 +79,11 @@ export default function ItemDetails() {
             }
         }
         fetchItemDetails();
-    }, [id, type]);
+    }, [id, type, user]);
+
+    useEffect(() => {
+        if (user && action === "alerts") setShowAlertsDropdown(true);
+    }, [action, user]);
 
     useEffect(() => {
         if (item && item.imageUrl) {
@@ -232,26 +239,53 @@ export default function ItemDetails() {
                     </View>
                     <Text style={{fontSize: 16, color: colors.textPrimary, marginBottom: 10, paddingHorizontal: 15}}>{item.description}</Text>
                     <Text style={{fontSize: 18, fontWeight: "bold", color: colors.textPrimary, marginTop: 5, paddingHorizontal: 8}}>Contacts</Text>
-                    <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8, marginTop: 10, marginBottom: 20}}>
-                        <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5}}>
-                            <Image
-                                source={require("../../assets/images/mail.png")} 
-                                style={{width: 25, height: 25}}
-                                tintColor={colors.textPrimary}/>
-                            <Text style={{fontSize: 16, fontWeight: "bold", color: colors.textPrimary}}>{item.contactEmail}</Text>
-                        </View>
+                    {user ? (
+                        <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8, marginTop: 10, marginBottom: 20}}>
+                            <View style={{flexDirection: "row", alignItems: "center", gap: 5}}>
+                                <Image
+                                    source={require("../../assets/images/mail.png")}
+                                    style={{width: 25, height: 25}}
+                                    tintColor={colors.textPrimary}/>
+                                <Text style={{fontSize: 16, fontWeight: "bold", color: colors.textPrimary}}>{item.contactEmail}</Text>
+                            </View>
 
-                        <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5}}>
-                            <Image
-                                source={require("../../assets/images/call.png")} 
-                                style={{width: 25, height: 25}}
-                                tintColor={colors.textPrimary}/>
-                            <Text style={{fontSize: 16, fontWeight: "bold", color: colors.textPrimary}}>{item.contactPhoneNumber}</Text>
+                            <View style={{flexDirection: "row", alignItems: "center", gap: 5}}>
+                                <Image
+                                    source={require("../../assets/images/call.png")}
+                                    style={{width: 25, height: 25}}
+                                    tintColor={colors.textPrimary}/>
+                                <Text style={{fontSize: 16, fontWeight: "bold", color: colors.textPrimary}}>{item.contactPhoneNumber}</Text>
+                            </View>
                         </View>
-                    </View>
+                    ) : (
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={() => router.push({
+                                pathname: "/login",
+                                params: { returnTo: itemDetailsReturnTo(String(type), String(id)) },
+                            })}
+                            style={styles.contactGate}
+                        >
+                            <Text style={styles.contactGateText}>Sign in to view contact details</Text>
+                        </Pressable>
+                    )}
 
                     <View style={[styles.alertsDropdown, {paddingBottom: 0}]}>
-                        <Pressable style={[styles.alertsHeader, showAlertsDropdown && {marginBottom: 0}]} onPress={() => {setShowAlertsDropdown(!showAlertsDropdown); setFocusedField(null)}}>
+                        <Pressable
+                            accessibilityRole="button"
+                            style={[styles.alertsHeader, showAlertsDropdown && {marginBottom: 0}]}
+                            onPress={() => {
+                                setFocusedField(null);
+                                if (!user && !authLoading) {
+                                    router.push({
+                                        pathname: "/login",
+                                        params: { returnTo: itemDetailsReturnTo(String(type), String(id), "alerts") },
+                                    });
+                                    return;
+                                }
+                                if (user) setShowAlertsDropdown((current) => !current);
+                            }}
+                        >
                             <View style={{flexDirection: "row", alignItems: "center", gap: 15}}>
                                 <Image
                                     source={require("../../assets/images/telegram.png")} 
@@ -264,7 +298,7 @@ export default function ItemDetails() {
                                 style={{width: 30, height: 30, transform: [{rotate: showAlertsDropdown ? "-90deg" : "90deg"}]}}/>
                         </Pressable>
 
-                        {showAlertsDropdown && (
+                        {showAlertsDropdown && user && (
                             <View style={styles.alertsBody}>
                                 <Text style={[styles.contactLabel, {fontStyle: "italic", marginBottom: 10, color: colors.textSecondary}]}>Get notified when new reports match this item.</Text>
                                 <Text style={styles.contactLabel}>1. Start our Telegram bot: <Text style={{color: colors.logoAccent, fontWeight: "bold", textDecorationLine: "underline"}} onPress={() => Linking.openURL("https://t.me/NUSFoundIt_Bot")}>@NUSFoundIt_Alerts</Text></Text>
@@ -458,6 +492,23 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: "bold",
         letterSpacing: 1,
+    },
+    contactGate: {
+        alignSelf: "flex-start",
+        marginTop: 10,
+        marginBottom: 20,
+        marginHorizontal: 8,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.logoMain,
+        backgroundColor: colors.surface,
+    },
+    contactGateText: {
+        color: colors.logoMain,
+        fontSize: 15,
+        fontWeight: "700",
     },
     contactLabel: {
         fontWeight: "bold",
