@@ -42,7 +42,7 @@ export default function TabLayout() {
                 }} 
             />
             <Tabs.Screen 
-                name="report" 
+                name="report"
                 options={{ 
                     title: "Report",
                     headerShown: false,
