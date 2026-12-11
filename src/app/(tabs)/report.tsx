@@ -1,23 +1,18 @@
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import FoundItemForm from "../../components/FoundItemForm";
 import LostItemForm from "../../components/LostItemForm";
 import { colors, globalStyles, spacing } from "../../styles/globalStyles";
-import { useAuth } from "../../contexts/AuthContext";
 
 export default function ReportScreen() {
-    const { user, loading } = useAuth();
     const [selectedTab, setSelectedTab] = useState<"found" | "lost">("found");
     const [resetKey, setResetKey] = useState(0);
     const scrollViewRef = useRef<ScrollView>(null);
 
     useFocusEffect(
         useCallback(() => {
-            if (!loading && !user) {
-                router.replace({ pathname: "/login", params: { returnTo: "/(tabs)/report" } });
-            }
             // clean view when switching back
             if (scrollViewRef.current) {
                 scrollViewRef.current.scrollTo({ y: 0, animated: false });
@@ -26,18 +21,8 @@ export default function ReportScreen() {
                 setResetKey((prevKey) => prevKey + 1);
                 setSelectedTab("found");
             };
-        }, [loading, user])
+        }, [])
     );
-
-    if (loading || !user) {
-        return (
-            <SafeAreaView edges={["top"]} style={globalStyles.safeArea}>
-                <View style={globalStyles.centeredScreen}>
-                    <Text style={styles.customHeaderTitle}>Opening sign in…</Text>
-                </View>
-            </SafeAreaView>
-        );
-    }
     return (
         <SafeAreaView edges={["top"]} style={globalStyles.safeArea}>
             <KeyboardAvoidingView

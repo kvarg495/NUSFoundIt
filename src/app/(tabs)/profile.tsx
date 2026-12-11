@@ -1,12 +1,9 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, globalStyles, spacing } from "../../styles/globalStyles";
-import { useAuth } from "../../contexts/AuthContext";
-import { fetchMyReports } from "../../services/itemsService";
-import type { FoundItem, LostItem } from "../../types/items";
 
 type ProfileSection = "found" | "lost" | "alerts";
 
@@ -15,35 +12,9 @@ const previewPhoneNumber = "91234567";
 const previewTelegramUsername = "@nusfoundit_demo";
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
   const [selectedSection, setSelectedSection] = useState<ProfileSection>("found");
   const [showSignedInPreview, setShowSignedInPreview] = useState(false);
-  const [reports, setReports] = useState<(FoundItem | LostItem)[]>([]);
-  const [loadingReports, setLoadingReports] = useState(false);
-  const [reportsError, setReportsError] = useState("");
-  const isPreview = !user && __DEV__ && showSignedInPreview;
-  const isSignedIn = Boolean(user) || isPreview;
-
-  useEffect(() => {
-    if (!user || selectedSection === "alerts") {
-      setReports([]);
-      setLoadingReports(false);
-      setReportsError("");
-      return;
-    }
-
-    let isMounted = true;
-    setLoadingReports(true);
-    setReportsError("");
-    void fetchMyReports(selectedSection).then((items) => {
-      if (isMounted) setReports(items);
-    }).catch((error) => {
-      if (isMounted) setReportsError(error instanceof Error ? error.message : "Could not load your reports.");
-    }).finally(() => {
-      if (isMounted) setLoadingReports(false);
-    });
-    return () => { isMounted = false; };
-  }, [selectedSection, user]);
+  const isSignedIn = __DEV__ && showSignedInPreview;
 
   return (
     <SafeAreaView edges={["top"]} style={globalStyles.safeArea}>
@@ -52,11 +23,7 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ProfileDetails
-          isSignedIn={isSignedIn}
-          isPreview={isPreview}
-          nusnetId={user?.email?.split("@")[0].toUpperCase() ?? previewNusnetId}
-        />
+        <ProfileDetails isSignedIn={isSignedIn} />
 
         <View style={styles.sectionTabs}>
           <ProfileTab
@@ -81,42 +48,7 @@ export default function ProfileScreen() {
 
         <View style={styles.sectionContent}>
           {isSignedIn ? (
-            <>
-              {selectedSection === "alerts" ? (
-                <Text style={styles.emptyStateText}>Match alert settings are managed from each item’s details page.</Text>
-              ) : loadingReports ? (
-                <Text style={styles.emptyStateText}>Loading your reports…</Text>
-              ) : reportsError ? (
-                <Text style={styles.emptyStateText}>{reportsError}</Text>
-              ) : reports.length ? (
-                reports.map((report) => (
-                  <Pressable
-                    key={report.id}
-                    onPress={() => router.push({ pathname: "/item-details", params: { type: selectedSection, id: report.id } })}
-                    style={styles.reportCard}
-                  >
-                    <Text style={styles.reportName}>{report.itemName}</Text>
-                    <Text style={styles.reportMeta}>
-                      {selectedSection === "found" ? (report as FoundItem).locationFound : (report as LostItem).locationLost}
-                    </Text>
-                    <Text style={styles.reportMeta}>
-                      {selectedSection === "found" ? (report as FoundItem).dateFound : (report as LostItem).dateLost}
-                    </Text>
-                  </Pressable>
-                ))
-              ) : (
-                <Text style={styles.emptyStateText}>{getSignedInEmptyText(selectedSection)}</Text>
-              )}
-              {user ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void signOut().catch((error) => setReportsError(error instanceof Error ? error.message : "Could not sign out."))}
-                  style={styles.signOutButton}
-                >
-                  <Text style={styles.signOutText}>Sign out</Text>
-                </Pressable>
-              ) : null}
-            </>
+            <Text style={styles.emptyStateText}>{getSignedInEmptyText(selectedSection)}</Text>
           ) : (
             <>
               <Text style={styles.emptyStateTitle}>Sign in required</Text>
@@ -147,7 +79,7 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileDetails({ isSignedIn, isPreview, nusnetId }: { isSignedIn: boolean; isPreview: boolean; nusnetId: string }) {
+function ProfileDetails({ isSignedIn }: { isSignedIn: boolean }) {
   return (
     <View style={styles.profileDetails}>
       <View style={styles.identityRow}>
@@ -158,7 +90,7 @@ function ProfileDetails({ isSignedIn, isPreview, nusnetId }: { isSignedIn: boole
           accessibilityLabel="Account"
         />
         {isSignedIn ? (
-          <Text style={styles.nusnetId}>{nusnetId}</Text>
+          <Text style={styles.nusnetId}>{previewNusnetId}</Text>
         ) : (
           <View style={styles.nusnetIdPlaceholder} />
         )}
@@ -185,12 +117,12 @@ function ProfileDetails({ isSignedIn, isPreview, nusnetId }: { isSignedIn: boole
             <ContactRow
               icon={require("../../../assets/images/call.png")}
               label="Phone number"
-              value={isPreview ? previewPhoneNumber : ""}
+              value={previewPhoneNumber}
             />
             <ContactRow
               icon={require("../../../assets/images/telegram.png")}
               label="Telegram username"
-              value={isPreview ? previewTelegramUsername : ""}
+              value={previewTelegramUsername}
             />
           </View>
           <Image
@@ -384,7 +316,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
   },
   sectionContent: {
-    alignItems: "stretch",
+    alignItems: "center",
     justifyContent: "center",
     minHeight: 260,
     paddingHorizontal: spacing.md,
@@ -401,38 +333,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     textAlign: "center",
-  },
-  reportCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-  },
-  reportName: {
-    color: colors.textPrimary,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  reportMeta: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: spacing.xs,
-  },
-  signOutButton: {
-    alignSelf: "center",
-    borderColor: colors.logoMain,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  signOutText: {
-    color: colors.logoMain,
-    fontSize: 14,
-    fontWeight: "700",
   },
   previewControl: {
     alignItems: "center",
